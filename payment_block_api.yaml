@@ -1,0 +1,149 @@
+openapi: 3.0.0
+info:
+  title: Payment Blocks API
+  version: 1.0.0
+  description: API для управления блокировками платежей клиентов
+
+paths:
+  /clients/{client_id}/blocks:
+    post:
+      summary: Заблокировать платежи клиента
+      parameters:
+        - name: client_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlockRequest'
+      responses:
+        '201':
+          description: Блокировка создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockResponse'
+        '400':
+          description: Неверные данные
+        '409':
+          description: Клиент уже заблокирован
+
+    get:
+      summary: Проверить статус блокировки клиента
+      parameters:
+        - name: client_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Статус блокировки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockStatus'
+
+  /blocks/{block_id}:
+    delete:
+      summary: Разблокировать клиента
+      parameters:
+        - name: block_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Блокировка снята
+        '404':
+          description: Блокировка не найдена
+
+  /blocks:
+    get:
+      summary: Получить список активных блокировок
+      parameters:
+        - name: block_type
+          in: query
+          schema:
+            type: string
+            enum: [FRAUD, WRONG_DETAILS]
+        - name: active_only
+          in: query
+          schema:
+            type: boolean
+            default: true
+      responses:
+        '200':
+          description: Список блокировок
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BlockResponse'
+
+components:
+  schemas:
+    BlockRequest:
+      type: object
+      required:
+        - type
+        - reason
+      properties:
+        type:
+          type: string
+          enum: [FRAUD, WRONG_DETAILS]
+          description: Тип блокировки
+        reason:
+          type: string
+          description: Причина блокировки
+        metadata:
+          type: object
+          description: Дополнительные метаданные
+        expires_at:
+          type: string
+          format: date-time
+          description: Срок действия блокировки
+
+    BlockResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        client_id:
+          type: string
+        type:
+          type: string
+        reason:
+          type: string
+        active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+
+    BlockStatus:
+      type: object
+      properties:
+        blocked:
+          type: boolean
+          description: Заблокирован ли клиент
+        active_blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/BlockResponse'
+        block_types:
+          type: array
+          items:
+            type: string
+          description: Типы активных блокировок
